@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Snake Game - Best Game</title>
+  <style>
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #EDE4F0 , #CBB4D4 , #A88BC1 );
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .snake-container {
+      background: rgba(255,255,255,0.97);
+      border-radius: 24px;
+      box-shadow: 0 8px 32px rgba(80, 80, 160, 0.18);
+      padding: 32px 24px 24px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 400px;
+      max-width: 95vw;
+    }
+    .game-title {
+      font-size: 2.2rem;
+      font-weight: bold;
+      margin-bottom: 10px;
+      color: #3B0A0A;
+      letter-spacing: 1px;
+      text-shadow: 0 2px 8px #f2c9c9a0;
+    }
+    .game-area {
+      background: linear-gradient(135deg, #1d68b3 0%, #761dc9 100%);
+      border: 4px solid#43E97B;
+      border-radius: 12px;
+      position: relative;
+      width: 400px;
+      height: 400px;
+      touch-action: none;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 16px rgba(80, 80, 160, 0.10);
+      overflow: hidden;
+    }
+    .game-over {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.7);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      z-index: 2;
+      border-radius: 12px;
+      animation: fadeIn 0.5s;
+    }
+    @keyframes fadeIn {
+      from{ opacity: 0; }
+      to{ opacity: 1; }
+    }
+    .restart-btn {
+      margin-top: 18px;
+      background: linear-gradient(135deg, #8ec5fc 0%, #e0c3fc 100%);
+      border: none;
+      border-radius: 16px;
+      padding: 12px 32px;
+      font-size: 1.1rem;
+      color: #333;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.10 );
+      transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+      font-weight: bold;
+    }
+    .restart-btn:hover {
+      background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+      transform: translateY(.2px) scale(1.04);
+      box-shadow: 0 4px 16px rgba(80, 80, 160, 0.18);
+    }
+    .play-rps-btn {
+      margin-top: 20px;
+      background: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%);
+      border: none;
+      border-radius: 20px;
+      padding: 15px 35px;
+      font-size: 1.2rem;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+      transition: all 0.3s ease;
+      font-weight: bold;
+      text-decoration: none;
+      display: inline-block;
+      letter-spacing: 0.5px;
+    }
+    .play-rps-btn:hover {
+      background: linear-gradient(135deg, #FF8E53 0%, #FF6B6B 100%);
+      transform: translateY(-2px) scale(1.05);
+      box-shadow: 0 6px 20px rgba(255, 107, 107, 0.4);
+    }
+    .play-rps-btn:active {
+      transform: translateY(0) scale(1.02);
+    }
+    @media (max-width: 400px) {
+      .game-area {
+        width: 90vw;
+        height: 90vw;
+        min-width: 180px;
+        min-height: 180px;
+        max-width: 98vw;
+        max-height: 98vw;
+      }
+      .snake-container {
+        padding: 12px 2vw;
+        min-width: 0;
+      }
+      .play-rps-btn {
+        padding: 12px 25px;
+        font-size: 1.1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="snake-container">
+    <div class="game-title">🐍 Snake Game</div>
+    <div class="game-area" id="gameArea">
+      <!--Score badge hidden as per user request-->
+    </div>
+    <a href="Rock Paper Scissors.html" class="play-rps-btn">🎮 Play Rock Paper Scissors</a>
+  </div>
+  <script>
+    // Game settings
+    const COLS = 20;
+    const ROWS = 20;
+    const CELL_SIZE = 22;
+    let direction = 'right';
+    let nextDirection = 'right';
+    let snake = [{x: 8, y: 10}, {x: 7, y: 10}];
+    let food = {x: 15, y: 10};
+    let score = 0;
+    let gameOver = false;
+    let intervalId = null;
+    const gameArea = document.getElementById('gameArea');
+
+    // Create canvas
+    const canvas = document.createElement('canvas');
+    canvas.width = COLS * CELL_SIZE;
+    canvas.height = ROWS * CELL_SIZE;
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    gameArea.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+
+    // Vibrant color palette
+    const SNAKE_HEAD_COLOR = '#6C3483';
+    const SNAKE_BODY_COLOR = '#BB8FCE';
+    const FOOD_COLOR = '#F9E79F';
+
+    function drawCell(x, y, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE-1, CELL_SIZE-1);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      // Draw snake
+      snake.forEach((part, i) => {
+        drawCell(part.x, part.y, i === 0 ? SNAKE_HEAD_COLOR : SNAKE_BODY_COLOR);
+      });
+      // Draw food
+      drawCell(food.x, food.y, FOOD_COLOR);
+    }
+
+    function placeFood() {
+      let newFood;
+      do {
+        newFood = {
+          x: Math.floor(Math.random() * COLS),
+          y: Math.floor(Math.random() * ROWS)
+        };
+      } while (snake.some(part => part.x === newFood.x && part.y === newFood.y));
+      food = newFood;
+    }
+
+    function moveSnake() {
+      let head = {...snake[0]};
+      direction = nextDirection;
+      if (direction === 'right') head.x++;
+      else if (direction === 'left') head.x--;
+      else if (direction === 'up') head.y--;
+      else if (direction === 'down') head.y++;
+
+      // Wall collision
+      if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) {
+        endGame();
+        return;
+      }
+      // Self collision
+      if (snake.some(part => part.x === head.x && part.y === head.y)) {
+        endGame();
+        return;
+      }
+      snake.unshift(head);
+      // Food eaten
+      if (head.x === food.x && head.y === food.y) {
+        score++;
+        placeFood();
+      } else {
+        snake.pop();
+      }
+      draw();
+    }
+
+    function endGame() {
+      gameOver = true;
+      clearInterval(intervalId);
+      showGameOver();
+    }
+
+    function showGameOver() {
+      const over = document.createElement('div');
+      over.className = 'game-over';
+      over.innerHTML = `<div>Game Over!<br>Score: ${score}</div><button class='restart-btn'>Restart</button>`;
+      gameArea.appendChild(over);
+      over.querySelector('button').onclick = restartGame;
+    }
+
+    function restartGame() {
+      // Remove game over overlay
+      const over = document.querySelector('.game-over');
+      if (over) over.remove();
+      // Reset state
+      direction = 'right';
+      nextDirection = 'right';
+      snake = [{x: 8, y: 10}, {x: 7, y: 10}];
+      score = 0;
+      placeFood();
+      gameOver = false;
+      draw();
+      intervalId = setInterval(moveSnake, 180);
+    }
+
+    // Keyboard controls
+    document.addEventListener('keydown', e => {
+      if (gameOver) return;
+      if (e.key === 'ArrowUp' && direction !== 'down') nextDirection = 'up';
+      else if (e.key === 'ArrowDown' && direction !== 'up') nextDirection = 'down';
+      else if (e.key === 'ArrowLeft' && direction !== 'right') nextDirection = 'left';
+      else if (e.key === 'ArrowRight' && direction !== 'left') nextDirection = 'right';
+    });
+
+    // Touch controls for mobile
+    let touchStartX = 0, touchStartY = 0;
+    gameArea.addEventListener('touchstart', e => {
+      const t = e.touches[0];
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+    });
+    gameArea.addEventListener('touchmove', e => {
+      if (gameOver) return;
+      const t = e.touches[0];
+      const dx = t.clientX - touchStartX;
+      const dy = t.clientY - touchStartY;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        if (dx > 20 && direction !== 'left') nextDirection = 'right';
+        else if (dx < -20 && direction !== 'right') nextDirection = 'left';
+      } else {
+        if (dy > 20 && direction !== 'up') nextDirection = 'down';
+        else if (dy < -20 && direction !== 'down') nextDirection = 'up';
+      }
+    }, {passive: true});
+
+    // Start game
+    placeFood();
+    draw();
+    intervalId = setInterval(moveSnake, 180);
+  </script>
+</body>
+</html>
